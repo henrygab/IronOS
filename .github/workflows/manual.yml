@@ -1,0 +1,27 @@
+name: Manual Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Variant to build"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    uses: ./.github/workflows/prepare_build_matrix.yml
+    with:
+      variant: ${{ inputs.variant }}
+      require_variant: true
+
+  build:
+    needs: prepare
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+    with:
+      matrix: ${{ needs.prepare.outputs.matrix }}
