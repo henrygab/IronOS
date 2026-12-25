@@ -1,0 +1,38 @@
+name: Prepare build matrix
+
+on:
+  workflow_call:
+    inputs:
+      variant:
+        description: "Variant to build (empty = all)"
+        required: false
+        type: string
+        default: ""
+      require_variant:
+        description: "Require a single variant selection"
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      matrix:
+        description: "Resolved JSON build matrix"
+        value: ${{ jobs.prepare.outputs.matrix }}
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.prepare.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install JSON5 parser
+        run: python3 -m pip install --break-system-packages json5==0.17.3
+      - name: Prepare build matrix
+        id: prepare
+        env:
+          REQUESTED_VARIANT: ${{ inputs.variant }}
+          MANUAL_REQUIRED: ${{ inputs.require_variant }}
+        run: python3 .github/prepare_build_matrix.py
