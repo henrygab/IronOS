@@ -32,12 +32,13 @@ usage() {
     builder_info
     echo -e "
 Usage : 
-    $(basename "$0") [-l <LANG_CODES>] [-m <MODELS>] [-o <OPTIONS>] [-h]
+    $(basename "$0") [-l <LANG_CODES>] [-m <MODELS>] [-o <OPTIONS>] [-O <OPTION>] [-h]
 
 Parameters :
     -l LANG_CODE : Force a specific language (${AVAILABLE_LANGUAGES[*]})
     -m MODEL     : Force a specific model (${AVAILABLE_MODELS[*]})
-    -o key=val   : Pass options to make
+    -o OPTIONS   : Pass whitespace-separated options to make
+    -O OPTION    : Pass one exact option to make
     -h           : Show this help message
 
 Example : 
@@ -91,8 +92,9 @@ isInArray() {
 declare -a margs=()
 declare -a largs=()
 declare -a oargs=()
+declare -a exact_oargs=()
 
-while getopts "h:l:m:o:" option; do
+while getopts "h:l:m:o:O:" option; do
     case "${option}" in
     h)
         usage
@@ -105,6 +107,9 @@ while getopts "h:l:m:o:" option; do
         ;;
     o)
         IFS=' ' read -r -a oargs <<< "${OPTARG}"
+        ;;
+    O)
+        exact_oargs+=("${OPTARG}")
         ;;
     *)
         usage
@@ -174,6 +179,7 @@ if ((${#oargs[@]})); then
     done
     echo ""
 fi
+OPTIONS+=("${exact_oargs[@]}")
 
 echo "********************************************"
 ##
