@@ -96,19 +96,43 @@ jobs:
               )
           PY
 
+      - name: Rename firmware files for variant
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          model = os.environ["BUILD_MODEL"]
+          variant = os.environ["BUILD_VARIANT"]
+          hex_dir = Path("source/Hexfile")
+          firmware_extensions = {".hex", ".dfu", ".bin", ".elf"}
+
+          for path in hex_dir.iterdir():
+              if not path.is_file() or path.suffix not in firmware_extensions:
+                  continue
+              if not path.name.startswith(f"{model}_"):
+                  continue
+
+              renamed = path.with_name(f"{variant}{path.name[len(model):]}")
+              if renamed != path:
+                  if renamed.exists():
+                      raise FileExistsError(f"Cannot rename {path} to existing file {renamed}")
+                  path.rename(renamed)
+          PY
+
       - name: Archive ${{ matrix.variant }} artifacts
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.variant }}
           path: |
-            source/Hexfile/${{ matrix.model }}_*.hex
-            !source/Hexfile/${{ matrix.model }}_multi_*.hex
-            source/Hexfile/${{ matrix.model }}_*.dfu
-            !source/Hexfile/${{ matrix.model }}_multi_*.dfu
-            source/Hexfile/${{ matrix.model }}_*.bin
-            !source/Hexfile/${{ matrix.model }}_multi_*.bin
-            source/Hexfile/${{ matrix.model }}_*.elf
-            !source/Hexfile/${{ matrix.model }}_multi_*.elf
+            source/Hexfile/${{ matrix.variant }}_*.hex
+            !source/Hexfile/${{ matrix.variant }}_multi_*.hex
+            source/Hexfile/${{ matrix.variant }}_*.dfu
+            !source/Hexfile/${{ matrix.variant }}_multi_*.dfu
+            source/Hexfile/${{ matrix.variant }}_*.bin
+            !source/Hexfile/${{ matrix.variant }}_multi_*.bin
+            source/Hexfile/${{ matrix.variant }}_*.elf
+            !source/Hexfile/${{ matrix.variant }}_multi_*.elf
             source/Hexfile/${{ matrix.variant }}.json
             source/Hexfile/LICENSE
             source/Hexfile/LICENSE_RELEASE.md
@@ -120,10 +144,10 @@ jobs:
         with:
           name: ${{ matrix.variant }}_multi-lang
           path: |
-            source/Hexfile/${{ matrix.model }}_multi_*.hex
-            source/Hexfile/${{ matrix.model }}_multi_*.dfu
-            source/Hexfile/${{ matrix.model }}_multi_*.bin
-            source/Hexfile/${{ matrix.model }}_multi_*.elf
+            source/Hexfile/${{ matrix.variant }}_multi_*.hex
+            source/Hexfile/${{ matrix.variant }}_multi_*.dfu
+            source/Hexfile/${{ matrix.variant }}_multi_*.bin
+            source/Hexfile/${{ matrix.variant }}_multi_*.elf
             source/Hexfile/${{ matrix.variant }}_multi-lang.json
             source/Hexfile/LICENSE
             source/Hexfile/LICENSE_RELEASE.md
