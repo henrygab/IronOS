@@ -25,6 +25,7 @@ class PrepareBuildMatrixTests(unittest.TestCase):
                 "Pinecil",
                 "MHP30",
                 "Pinecilv2",
+                "Pinecilv2",
                 "S60",
                 "S60P",
                 "T55",
@@ -34,14 +35,23 @@ class PrepareBuildMatrixTests(unittest.TestCase):
                 "HS01",
             ],
         )
+        self.assertEqual(
+            entries[5],
+            {"model": "Pinecilv2", "variant": "Pinecilv2", "options": []},
+        )
+        self.assertEqual(
+            entries[6],
+            {
+                "model": "Pinecilv2",
+                "variant": "Pinecilv2_ws2812b",
+                "options": ["ws2812b_enable=1"],
+            },
+        )
         self.assertTrue(
             all(
-                entry == {
-                    "model": entry["model"],
-                    "variant": entry["model"],
-                    "options": [],
-                }
+                entry["options"] == []
                 for entry in entries
+                if entry["variant"] == entry["model"]
             )
         )
 
@@ -56,6 +66,18 @@ class PrepareBuildMatrixTests(unittest.TestCase):
             'matrix=[{"model":"Pinecil","variant":"v1","options":["English US"]}]\n',
         )
         self.assertEqual(entries[0]["options"], ["English US"])
+
+    def test_ws2812b_variant_is_selectable_case_insensitively(self):
+        self.assertEqual(
+            matrix_module.prepare_matrix("pinecilv2_WS2812B", True),
+            [
+                {
+                    "model": "Pinecilv2",
+                    "variant": "Pinecilv2_ws2812b",
+                    "options": ["ws2812b_enable=1"],
+                }
+            ],
+        )
 
     def test_selection_uses_unicode_casefold(self):
         entries = self.parse('[{"model":"TS100","variant":"Straße"}]')

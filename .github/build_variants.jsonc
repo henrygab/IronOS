@@ -5,6 +5,11 @@
   { "model": "Pinecil" },
   { "model": "MHP30" },
   { "model": "Pinecilv2" },
+  {
+    "model": "Pinecilv2",
+    "variant": "Pinecilv2_ws2812b",
+    "options": "ws2812b_enable=1",
+  },
   { "model": "S60" },
   { "model": "S60P" },
   { "model": "T55" },
