@@ -38,7 +38,7 @@ def _validate_identifier(value, description):
 def parse_config(text):
     """Parse JSONC and return normalized model/variant/options entries."""
     try:
-        raw_config = json5.loads(text)
+        raw_config = json5.loads(text, allow_duplicate_keys=False)
     except ValueError as error:
         raise VariantConfigError(f"Cannot parse build variant configuration: {error}") from error
 

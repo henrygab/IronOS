@@ -95,6 +95,16 @@ class PrepareBuildMatrixTests(unittest.TestCase):
             ):
                 self.parse(config)
 
+    def test_duplicate_object_keys_are_rejected(self):
+        for config in (
+            '[{"model":"TS100","model":"Pinecil"}]',
+            '[{"model":"TS100","variant":"v1","variant":"v2"}]',
+        ):
+            with self.subTest(config=config), self.assertRaisesRegex(
+                matrix_module.VariantConfigError, "Duplicate key"
+            ):
+                self.parse(config)
+
     def test_unknown_and_required_empty_selection_fail(self):
         entries = self.parse('[{"model":"TS100"}]')
         with self.assertRaisesRegex(matrix_module.VariantConfigError, "Unknown variant"):
