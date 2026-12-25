@@ -9,7 +9,7 @@ on:
         type: string
         default: ""
     secrets:
-      github_token:
+      shellcheck_token:
         required: true
 
 permissions:
@@ -412,7 +412,7 @@ jobs:
       - name: shellcheck
         uses: reviewdog/action-shellcheck@v1
         with:
-          github_token: ${{ secrets.github_token }}
+          github_token: ${{ secrets.shellcheck_token }}
           reporter: github-pr-review # Change reporter.
           exclude: "./.git/*" # Optional.
           check_all_files_with_shebangs: "false" # Optional.

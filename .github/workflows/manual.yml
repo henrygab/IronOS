@@ -17,4 +17,4 @@ jobs:
     with:
       variant: ${{ inputs.variant }}
     secrets:
-      github_token: ${{ secrets.github_token }}
+      shellcheck_token: ${{ secrets.github_token }}
