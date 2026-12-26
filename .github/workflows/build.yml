@@ -68,7 +68,36 @@ jobs:
 
       - name: Build multilingual firmware
         if: matrix.model == 'Pinecil' || matrix.model == 'Pinecilv2'
-        run: make -C source/ -j"$(nproc)" model="$BUILD_MODEL" firmware-multi_compressed_European firmware-multi_compressed_Belarusian+Bulgarian+Russian+Serbian+Ukrainian firmware-multi_Chinese+Japanese
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          options = json.loads(os.environ["BUILD_OPTIONS"])
+          if not isinstance(options, list) or not all(
+              isinstance(option, str) for option in options
+          ):
+              raise ValueError("BUILD_OPTIONS must be an array of strings")
+
+          jobs = subprocess.run(
+              ["nproc"], capture_output=True, check=True, text=True
+          ).stdout.strip()
+          subprocess.run(
+              [
+                  "make",
+                  "-C",
+                  "source/",
+                  f"-j{jobs}",
+                  f"model={os.environ['BUILD_MODEL']}",
+                  "firmware-multi_compressed_European",
+                  "firmware-multi_compressed_Belarusian+Bulgarian+Russian+Serbian+Ukrainian",
+                  "firmware-multi_Chinese+Japanese",
+                  *options,
+              ],
+              check=True,
+          )
+          PY
 
       - name: Copy license files
         run: cp LICENSE scripts/LICENSE_RELEASE.md  source/Hexfile/
