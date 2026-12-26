@@ -68,7 +68,36 @@ jobs:
 
       - name: Build multilingual firmware
         if: matrix.model == 'Pinecil' || matrix.model == 'Pinecilv2'
-        run: make -C source/ -j"$(nproc)" model="$BUILD_MODEL" firmware-multi_compressed_European firmware-multi_compressed_Belarusian+Bulgarian+Russian+Serbian+Ukrainian firmware-multi_Chinese+Japanese
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          options = json.loads(os.environ["BUILD_OPTIONS"])
+          if not isinstance(options, list) or not all(
+              isinstance(option, str) for option in options
+          ):
+              raise ValueError("BUILD_OPTIONS must be an array of strings")
+
+          jobs = subprocess.run(
+              ["nproc"], capture_output=True, check=True, text=True
+          ).stdout.strip()
+          subprocess.run(
+              [
+                  "make",
+                  "-C",
+                  "source/",
+                  f"-j{jobs}",
+                  f"model={os.environ['BUILD_MODEL']}",
+                  "firmware-multi_compressed_European",
+                  "firmware-multi_compressed_Belarusian+Bulgarian+Russian+Serbian+Ukrainian",
+                  "firmware-multi_Chinese+Japanese",
+                  *options,
+              ],
+              check=True,
+          )
+          PY
 
       - name: Copy license files
         run: cp LICENSE scripts/LICENSE_RELEASE.md  source/Hexfile/
@@ -96,19 +125,43 @@ jobs:
               )
           PY
 
+      - name: Rename firmware files for variant
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          model = os.environ["BUILD_MODEL"]
+          variant = os.environ["BUILD_VARIANT"]
+          hex_dir = Path("source/Hexfile")
+          firmware_extensions = {".hex", ".dfu", ".bin", ".elf"}
+
+          for path in hex_dir.iterdir():
+              if not path.is_file() or path.suffix not in firmware_extensions:
+                  continue
+              if not path.name.startswith(f"{model}_"):
+                  continue
+
+              renamed = path.with_name(f"{variant}{path.name[len(model):]}")
+              if renamed != path:
+                  if renamed.exists():
+                      raise FileExistsError(f"Cannot rename {path} to existing file {renamed}")
+                  path.rename(renamed)
+          PY
+
       - name: Archive ${{ matrix.variant }} artifacts
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.variant }}
           path: |
-            source/Hexfile/${{ matrix.model }}_*.hex
-            !source/Hexfile/${{ matrix.model }}_multi_*.hex
-            source/Hexfile/${{ matrix.model }}_*.dfu
-            !source/Hexfile/${{ matrix.model }}_multi_*.dfu
-            source/Hexfile/${{ matrix.model }}_*.bin
-            !source/Hexfile/${{ matrix.model }}_multi_*.bin
-            source/Hexfile/${{ matrix.model }}_*.elf
-            !source/Hexfile/${{ matrix.model }}_multi_*.elf
+            source/Hexfile/${{ matrix.variant }}_*.hex
+            !source/Hexfile/${{ matrix.variant }}_multi_*.hex
+            source/Hexfile/${{ matrix.variant }}_*.dfu
+            !source/Hexfile/${{ matrix.variant }}_multi_*.dfu
+            source/Hexfile/${{ matrix.variant }}_*.bin
+            !source/Hexfile/${{ matrix.variant }}_multi_*.bin
+            source/Hexfile/${{ matrix.variant }}_*.elf
+            !source/Hexfile/${{ matrix.variant }}_multi_*.elf
             source/Hexfile/${{ matrix.variant }}.json
             source/Hexfile/LICENSE
             source/Hexfile/LICENSE_RELEASE.md
@@ -120,10 +173,10 @@ jobs:
         with:
           name: ${{ matrix.variant }}_multi-lang
           path: |
-            source/Hexfile/${{ matrix.model }}_multi_*.hex
-            source/Hexfile/${{ matrix.model }}_multi_*.dfu
-            source/Hexfile/${{ matrix.model }}_multi_*.bin
-            source/Hexfile/${{ matrix.model }}_multi_*.elf
+            source/Hexfile/${{ matrix.variant }}_multi_*.hex
+            source/Hexfile/${{ matrix.variant }}_multi_*.dfu
+            source/Hexfile/${{ matrix.variant }}_multi_*.bin
+            source/Hexfile/${{ matrix.variant }}_multi_*.elf
             source/Hexfile/${{ matrix.variant }}_multi-lang.json
             source/Hexfile/LICENSE
             source/Hexfile/LICENSE_RELEASE.md
